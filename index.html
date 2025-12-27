@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pontinhos da Aylla - App de Precificação</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start p-4 md:p-6 pb-24">
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <!-- Navbar Top -->
+    <nav class="w-full max-w-lg flex justify-between items-center mb-6">
+        <h1 class="text-3xl text-[#E6A57E]">Pontinhos da Aylla</h1>
+        <button id="homeBtn" onclick="showDashboard()" class="text-gray-400 hover:text-[#E6A57E] hidden">
+            <i class="ph-bold ph-house text-2xl"></i>
+        </button>
+    </nav>
+
+    <!-- VIEW: DASHBOARD (Home) -->
+    <div id="dashboardView" class="w-full max-w-lg fade-in">
+        <!-- Quick Actions -->
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <button onclick="startNewProject()" class="bg-[#E6A57E] text-white p-5 rounded-3xl shadow-lg flex flex-col items-center gap-2 hover:bg-[#d6956e] transition transform hover:-translate-y-1">
+                <i class="ph-bold ph-calculator text-3xl"></i>
+                <span class="font-bold">Novo Projeto</span>
+            </button>
+            <button onclick="showInventory()" class="bg-white text-[#8A5D43] border border-[#E6A57E] p-5 rounded-3xl shadow-sm flex flex-col items-center gap-2 hover:bg-[#FFF8F3] transition transform hover:-translate-y-1">
+                <i class="ph-bold ph-package text-3xl"></i>
+                <span class="font-bold">Meu Estoque</span>
+            </button>
+        </div>
+
+        <!-- Search & Filter -->
+        <div class="relative mb-4">
+            <i class="ph-bold ph-magnifying-glass absolute left-4 top-3.5 text-gray-400"></i>
+            <input type="text" id="projectSearch" placeholder="Buscar projetos..." class="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-[#E6A57E] text-sm shadow-sm">
+        </div>
+
+        <h2 class="text-xl text-gray-700 mb-4 font-bold flex items-center gap-2"><i class="ph-fill ph-clock-counter-clockwise text-[#E6A57E]"></i> Histórico</h2>
+        <div id="projectsList" class="space-y-4 pb-20">
+            <!-- JS populates here -->
+        </div>
+        
+        <!-- Backup Tools -->
+        <div class="mt-8 border-t border-gray-200 pt-6">
+            <h3 class="text-xs font-bold text-gray-400 uppercase mb-2 text-center">Segurança de Dados</h3>
+            <div class="flex gap-2">
+                <button onclick="exportData()" class="flex-1 py-2 bg-gray-100 text-gray-600 rounded-lg text-xs font-bold hover:bg-gray-200 flex items-center justify-center gap-2">
+                    <i class="ph-bold ph-download-simple"></i> Baixar Backup
+                </button>
+                <button onclick="document.getElementById('importFile').click()" class="flex-1 py-2 bg-gray-100 text-gray-600 rounded-lg text-xs font-bold hover:bg-gray-200 flex items-center justify-center gap-2">
+                    <i class="ph-bold ph-upload-simple"></i> Restaurar
+                </button>
+                <input type="file" id="importFile" class="hidden" accept=".json">
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW: INVENTORY (Stock Management) -->
+    <div id="inventoryView" class="w-full max-w-lg hidden fade-in">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl text-gray-700 handwritten">Estoque de Materiais</h2>
+            <button onclick="openModal('addStockModal')" class="bg-[#E6A57E] text-white px-4 py-2 rounded-xl font-bold text-sm shadow flex items-center gap-1 hover:bg-[#d6956e] transition">
+                <i class="ph-bold ph-plus"></i> Novo Item
+            </button>
+        </div>
+
+        <div class="flex gap-2 mb-4 overflow-x-auto pb-2 scrollbar-hide">
+            <button onclick="filterInventory('all')" id="filter-all" class="filter-btn px-4 py-1 bg-[#E6A57E] text-white rounded-full text-xs font-bold transition">Todos</button>
+            <button onclick="filterInventory('weight')" id="filter-weight" class="filter-btn px-4 py-1 bg-gray-100 text-gray-500 rounded-full text-xs font-bold transition">Fios/Pesáveis</button>
+            <button onclick="filterInventory('unit')" id="filter-unit" class="filter-btn px-4 py-1 bg-gray-100 text-gray-500 rounded-full text-xs font-bold transition">Unidades</button>
+        </div>
+
+        <div id="inventoryList" class="space-y-3 pb-20"></div>
+    </div>
+
+    <!-- VIEW: WIZARD (Calculator) -->
+    <div id="wizardView" class="w-full max-w-lg hidden fade-in">
+        <div class="flex justify-between mb-8 px-2 relative">
+            <div class="absolute top-1/2 left-0 w-full h-1 bg-gray-100 -z-10 -translate-y-1/2"></div>
+            <div id="step1-ind" class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-sm bg-white step-active transition-all cursor-pointer" onclick="goToStep(1)">1</div>
+            <div id="step2-ind" class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-sm bg-white step-inactive transition-all">2</div>
+            <div id="step3-ind" class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-sm bg-white step-inactive transition-all">3</div>
+            <div id="step4-ind" class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-sm bg-white step-inactive transition-all">4</div>
+        </div>
+
+        <!-- STEP 1: Info -->
+        <div id="step1" class="bg-white p-6 rounded-3xl card-shadow border border-[#f5e6de]">
+            <h2 class="text-2xl text-gray-800 mb-1 handwritten">Nome do Projeto</h2>
+            <input type="text" id="projectName" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#E6A57E] outline-none mt-4 mb-6" placeholder="Ex: Boneca Amélia">
+            <div class="flex justify-end"><button onclick="goToStep(2)" class="px-8 py-3 rounded-xl btn-primary font-bold">Próximo <i class="ph-bold ph-arrow-right"></i></button></div>
+        </div>
+
+        <!-- STEP 2: Materials -->
+        <div id="step2" class="hidden bg-white p-6 rounded-3xl card-shadow border border-[#f5e6de]">
+            <h2 class="text-2xl text-gray-800 mb-1 handwritten">Materiais Usados</h2>
+            <div id="materialList" class="space-y-3 mb-6 max-h-48 overflow-y-auto mt-4 custom-scrollbar"></div>
+            
+            <div class="flex justify-between items-center bg-gray-50 p-4 rounded-xl mb-6">
+                <span class="font-bold text-gray-600">Total Materiais:</span>
+                <span id="totalMatDisplay" class="font-bold text-xl text-[#E6A57E]">R$ 0,00</span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 mb-6">
+                <button onclick="openStockSelector()" class="py-4 bg-[#F3E5DC] text-[#8A5D43] rounded-xl font-bold hover:bg-[#E6D0C2] flex justify-center items-center gap-2 border-2 border-[#E6A57E] border-dashed transition">
+                    <i class="ph-fill ph-package"></i> Selecionar do Estoque
+                </button>
+                <div class="flex gap-3">
+                    <button onclick="openModal('yarnModal')" class="w-1/2 py-2 text-xs text-gray-400 border border-gray-200 rounded-lg hover:bg-gray-50 transition">Manual (Peso)</button>
+                    <button onclick="openModal('simpleItemModal')" class="w-1/2 py-2 text-xs text-gray-400 border border-gray-200 rounded-lg hover:bg-gray-50 transition">Manual (Valor)</button>
+                </div>
+            </div>
+
+            <div class="flex justify-between mt-4">
+                <button onclick="goToStep(1)" class="text-gray-400 font-bold hover:text-gray-600 transition">Voltar</button>
+                <button onclick="goToStep(3)" class="px-8 py-3 rounded-xl btn-primary font-bold">Próximo <i class="ph-bold ph-arrow-right"></i></button>
+            </div>
+        </div>
+
+        <!-- STEP 3: Time -->
+        <div id="step3" class="hidden bg-white p-6 rounded-3xl card-shadow border border-[#f5e6de]">
+            <h2 class="text-2xl text-gray-800 mb-1 handwritten">Mão de Obra</h2>
+            <div class="mb-6 mt-4">
+                <div class="flex justify-between items-end mb-2">
+                    <label class="text-sm font-bold text-gray-600">Valor da sua Hora (R$)</label>
+                    <button onclick="openModal('rateModal')" class="text-xs text-[#E6A57E] font-bold underline">Ajuda</button>
+                </div>
+                <input type="number" id="hourlyRate" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#E6A57E] outline-none text-lg font-bold" value="15.00">
+            </div>
+            <div class="mb-8">
+                <label class="text-sm font-bold text-gray-600 mb-2 block">Horas Trabalhadas</label>
+                <div class="flex items-center gap-4">
+                    <button onclick="adjustTime(-0.5)" class="w-12 h-12 rounded-full bg-gray-100 font-bold hover:bg-gray-200 transition">-</button>
+                    <input type="number" id="hoursSpent" class="w-full text-center p-4 bg-gray-50 border border-gray-200 rounded-xl outline-none text-xl font-bold" value="1">
+                    <button onclick="adjustTime(0.5)" class="w-12 h-12 rounded-full bg-gray-100 font-bold hover:bg-gray-200 transition">+</button>
+                </div>
+            </div>
+            <div class="flex justify-between mt-4">
+                <button onclick="goToStep(2)" class="text-gray-400 font-bold hover:text-gray-600 transition">Voltar</button>
+                <button onclick="goToStep(4)" class="px-8 py-3 rounded-xl btn-primary font-bold">Próximo <i class="ph-bold ph-arrow-right"></i></button>
+            </div>
+        </div>
+
+        <!-- STEP 4: Results -->
+        <div id="step4" class="hidden bg-white p-6 rounded-3xl card-shadow border border-[#f5e6de]">
+            <h2 class="text-2xl text-gray-800 mb-4 handwritten">Resultado Final</h2>
+            <div class="bg-[#FDFBF7] p-6 rounded-2xl border-2 border-[#E6A57E] border-dashed text-center mb-6 relative">
+                <p class="text-xs uppercase tracking-widest text-gray-500 mb-1">Preço Sugerido</p>
+                <h3 id="finalPriceDisplay" class="text-4xl font-extrabold text-[#E6A57E]">R$ 0,00</h3>
+            </div>
+            <div class="mb-6">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm font-bold text-gray-600">Margem de Lucro</span>
+                    <span id="marginDisplay" class="bg-[#FFF8F3] text-[#E6A57E] px-3 py-1 rounded-lg font-bold text-xs">50%</span>
+                </div>
+                <input type="range" id="profitMargin" min="0" max="150" value="50" oninput="calculateFinal()">
+            </div>
+            
+            <div class="mb-6 border-t border-gray-100 pt-4">
+                <h4 class="text-sm font-bold text-gray-700 mb-3 flex items-center gap-2">
+                    <i class="ph-bold ph-receipt"></i> Detalhes do Custo
+                </h4>
+                <div class="bg-gray-50 rounded-xl p-4 text-sm space-y-3">
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-bold text-gray-500 uppercase flex items-center gap-1"><div class="w-2 h-2 rounded-full bg-blue-400"></div> Materiais</span>
+                            <button onclick="goToStep(2)" class="text-[10px] text-blue-500 font-bold bg-blue-50 px-2 py-0.5 rounded hover:bg-blue-100 uppercase border border-blue-200 transition">Editar</button>
+                        </div>
+                        <ul id="summaryMaterialList" class="space-y-1 text-gray-600 pl-3 border-l-2 border-blue-200 text-xs mb-2"></ul>
+                        <div class="flex justify-between font-bold text-gray-700 border-t border-gray-200 pt-1 text-xs pl-3">
+                            <span>Total Materiais</span>
+                            <span id="summMat">R$ 0,00</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-2">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-bold text-gray-500 uppercase flex items-center gap-1"><div class="w-2 h-2 rounded-full bg-[#E6A57E]"></div> Mão de Obra</span>
+                            <button onclick="goToStep(3)" class="text-[10px] text-[#8A5D43] font-bold bg-[#FFF8F3] px-2 py-0.5 rounded hover:bg-[#F3E5DC] uppercase border border-[#E6D0C2] transition">Editar</button>
+                        </div>
+                        <div class="flex justify-between text-gray-600 pl-3 border-l-2 border-[#E6A57E] text-xs">
+                            <span id="summaryLaborTime">0h x R$ 0,00/h</span>
+                            <span id="summLab" class="font-bold text-gray-700">R$ 0,00</span>
+                        </div>
+                    </div>
+                    
+                    <div class="pt-2 flex justify-between text-green-600 font-bold border-t border-gray-200 mt-2 text-xs">
+                        <span class="flex items-center gap-1"><div class="w-2 h-2 rounded-full bg-green-500"></div> Lucro Estimado</span>
+                        <span id="summProf">R$ 0,00</span>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="saveAndFinish()" class="w-full py-4 rounded-xl btn-primary font-bold text-lg shadow-lg mb-4 hover:shadow-xl transition transform hover:-translate-y-1">Salvar e Atualizar Estoque</button>
+            <button onclick="goToStep(3)" class="w-full text-center text-gray-400 font-bold text-sm hover:text-gray-600 transition">Voltar</button>
+        </div>
+    </div>
+
+    <!-- BOTTOM NAV (Mobile) -->
+    <div class="fixed bottom-0 left-0 w-full bg-white border-t border-gray-100 flex justify-around p-3 md:hidden z-40">
+        <button onclick="showDashboard()" class="flex flex-col items-center text-gray-400 hover:text-[#E6A57E] transition">
+            <i class="ph-bold ph-house text-xl"></i> <span class="text-[10px]">Início</span>
+        </button>
+        <button onclick="showInventory()" class="flex flex-col items-center text-gray-400 hover:text-[#E6A57E] transition">
+            <i class="ph-bold ph-package text-xl"></i> <span class="text-[10px]">Estoque</span>
+        </button>
+    </div>
+
+    <!-- MODALS -->
+
+    <!-- ADD STOCK MODAL -->
+    <div id="addStockModal" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white p-6 rounded-3xl w-full max-w-sm relative shadow-2xl">
+            <h3 class="text-xl font-bold text-gray-700 mb-4">Novo Item no Estoque</h3>
+            <button onclick="closeModal('addStockModal')" class="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition"><i class="ph-bold ph-x text-xl"></i></button>
+            <div class="space-y-3">
+                <!-- Color & Name Row -->
+                <div class="flex gap-2 items-center">
+                    <div class="relative group">
+                        <input type="color" id="stockColor" value="#E6A57E" title="Escolha a cor">
+                        <div class="absolute -bottom-6 left-1/2 -translate-x-1/2 text-[9px] bg-black text-white px-1 rounded opacity-0 group-hover:opacity-100 transition whitespace-nowrap">Cor</div>
+                    </div>
+                    <input type="text" id="stockName" placeholder="Nome (Ex: Fio Amigurumi)" class="flex-1 p-3 bg-gray-50 border rounded-xl text-sm focus:ring-2 focus:ring-[#E6A57E] outline-none">
+                </div>
+                
+                <div class="flex gap-2 mb-2">
+                    <button id="typeWeight" onclick="setStockType('weight')" class="flex-1 py-2 bg-[#E6A57E] text-white rounded-lg text-xs font-bold transition">Por Peso (g)</button>
+                    <button id="typeUnit" onclick="setStockType('unit')" class="flex-1 py-2 bg-gray-100 text-gray-500 rounded-lg text-xs font-bold transition">Por Unidade</button>
+                </div>
+                <input type="hidden" id="stockType" value="weight">
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="text-[10px] text-gray-500 font-bold uppercase">Preço Pago (R$)</label><input type="number" id="stockPrice" placeholder="0.00" class="w-full p-3 bg-gray-50 border rounded-xl text-sm focus:ring-2 focus:ring-[#E6A57E] outline-none"></div>
+                    <div><label id="stockAmountLabel" class="text-[10px] text-gray-500 font-bold uppercase">Peso Total (g)</label><input type="number" id="stockAmount" placeholder="Ex: 130" class="w-full p-3 bg-gray-50 border rounded-xl text-sm focus:ring-2 focus:ring-[#E6A57E] outline-none"></div>
+                </div>
+                <button onclick="saveToInventory()" class="w-full py-3 bg-[#E6A57E] text-white rounded-xl font-bold mt-2 hover:bg-[#d6956e] transition">Salvar no Estoque</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SELECT STOCK MODAL -->
+    <div id="stockSelectorModal" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white p-6 rounded-3xl w-full max-w-sm relative shadow-2xl h-[80vh] flex flex-col">
+            <h3 class="text-xl font-bold text-gray-700 mb-4">Usar do Estoque</h3>
+            <button onclick="closeModal('stockSelectorModal')" class="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition"><i class="ph-bold ph-x text-xl"></i></button>
+            <input type="text" placeholder="Filtrar estoque..." class="w-full p-2 mb-3 bg-gray-50 border rounded-xl text-sm">
+            <div id="stockSelectorList" class="overflow-y-auto flex-1 space-y-2 pr-2 custom-scrollbar"></div>
+        </div>
+    </div>
+
+    <!-- CALC STOCK MODAL -->
+    <div id="stockCalcModal" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white p-6 rounded-3xl w-full max-w-sm relative shadow-2xl">
+            <h3 class="text-lg font-bold text-gray-700 mb-1 flex items-center gap-2">
+                <div id="calcItemColor" class="w-4 h-4 rounded-full border border-gray-200"></div>
+                <span id="calcItemName">Nome do Item</span>
+            </h3>
+            <p class="text-xs text-gray-400 mb-4" id="calcItemDetails">Detalhes...</p>
+            <button onclick="closeModal('stockCalcModal')" class="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition"><i class="ph-bold ph-x text-xl"></i></button>
+            <div id="weightLogic" class="hidden space-y-4">
+                <div class="flex gap-2 bg-gray-100 p-1 rounded-lg">
+                    <button onclick="toggleWeightMode('used')" id="btnModeUsed" class="flex-1 py-1 text-xs font-bold rounded bg-white shadow text-[#E6A57E]">Sei quanto usei</button>
+                    <button onclick="toggleWeightMode('diff')" id="btnModeDiff" class="flex-1 py-1 text-xs font-bold rounded text-gray-500">Pesar sobra</button>
+                </div>
+                <div id="inputUsedContainer"><label class="text-xs font-bold text-gray-500 block mb-1">Peso da peça pronta (g)</label><input type="number" id="calcWeightUsed" class="w-full p-3 bg-gray-50 border rounded-xl text-lg font-bold text-[#E6A57E] focus:ring-2 focus:ring-[#E6A57E] outline-none" placeholder="Ex: 45"></div>
+                <div id="inputDiffContainer" class="hidden space-y-2">
+                     <div class="grid grid-cols-2 gap-2">
+                        <div><label class="text-[10px] text-gray-400 uppercase">Peso Anterior</label><input type="number" id="calcWeightStart" class="w-full p-2 bg-gray-50 border rounded-lg text-sm"></div>
+                        <div><label class="text-[10px] text-gray-400 uppercase">Peso Atual (Sobra)</label><input type="number" id="calcWeightEnd" class="w-full p-2 bg-gray-50 border rounded-lg text-sm"></div>
+                     </div>
+                     <p class="text-xs text-right text-gray-400" id="diffResult">Usado: 0g</p>
+                </div>
+            </div>
+            <div id="unitLogic" class="hidden space-y-4">
+                <label class="text-xs font-bold text-gray-500 block mb-1">Quantidade Usada</label>
+                <input type="number" id="calcQtyUsed" class="w-full p-3 bg-gray-50 border rounded-xl text-lg font-bold text-[#E6A57E] focus:ring-2 focus:ring-[#E6A57E] outline-none" placeholder="Ex: 2">
+            </div>
+            <div class="mt-6 flex justify-between items-center bg-[#FFF8F3] p-3 rounded-xl border border-[#E6A57E]">
+                <span class="text-xs font-bold text-[#8A5D43]">Custo calculado:</span>
+                <span id="calcFinalCost" class="text-xl font-bold text-[#E6A57E]">R$ 0,00</span>
+            </div>
+            <button onclick="confirmStockItem()" class="w-full py-3 bg-[#E6A57E] text-white rounded-xl font-bold mt-4 hover:bg-[#d6956e] transition">Adicionar ao Projeto</button>
+        </div>
+    </div>
+
+    <!-- RATE MODAL -->
+    <div id="rateModal" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white p-6 rounded-3xl w-full max-w-sm relative">
+            <h3 class="font-bold text-gray-700 mb-4">Calculadora de Hora</h3>
+            <button onclick="closeModal('rateModal')" class="absolute top-4 right-4 text-gray-400"><i class="ph-bold ph-x"></i></button>
+            <div class="space-y-2">
+                <input type="number" id="calcSalary" class="w-full p-2 border rounded" placeholder="Salário (Ex: 1500)">
+                <input type="number" id="calcHours" class="w-full p-2 border rounded" placeholder="Horas/Dia (Ex: 4)">
+                <input type="number" id="calcDays" class="w-full p-2 border rounded" value="22" placeholder="Dias/Mês">
+                <div class="p-3 bg-orange-50 text-center font-bold text-[#E6A57E]" id="rateResult">R$ 0,00</div>
+                <button onclick="applyRate()" class="w-full py-2 bg-[#E6A57E] text-white rounded">Usar</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- MANUAL MODALS -->
+    <div id="yarnModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white p-6 rounded-3xl w-full max-w-sm relative">
+            <button onclick="closeModal('yarnModal')" class="absolute top-4 right-4"><i class="ph-bold ph-x"></i></button>
+            <h3 class="font-bold text-gray-700 mb-3">Manual (Peso)</h3>
+            <input type="text" id="manualYarnName" placeholder="Nome" class="w-full mb-2 p-2 border rounded">
+            <input type="number" id="manualYarnPrice" placeholder="Preço Pago (R$)" class="w-full mb-2 p-2 border rounded">
+            <input type="number" id="manualYarnTotal" placeholder="Peso Total (g)" class="w-full mb-2 p-2 border rounded">
+            <input type="number" id="manualYarnUsed" placeholder="Peso Usado (g)" class="w-full mb-4 p-2 border rounded">
+            <button onclick="addManualYarn()" class="w-full py-2 bg-gray-800 text-white rounded-lg">Adicionar</button>
+        </div>
+    </div>
+
+    <div id="simpleItemModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white p-6 rounded-3xl w-full max-w-sm relative">
+            <button onclick="closeModal('simpleItemModal')" class="absolute top-4 right-4"><i class="ph-bold ph-x"></i></button>
+            <h3 class="font-bold text-gray-700 mb-3">Item Simples</h3>
+            <input type="text" id="simpleName" placeholder="Nome" class="w-full mb-2 p-2 border rounded">
+            <input type="number" id="simpleCost" placeholder="Custo (R$)" class="w-full mb-4 p-2 border rounded">
+            <button onclick="addSimpleItem()" class="w-full py-2 bg-gray-800 text-white rounded-lg">Adicionar</button>
+        </div>
+    </div>
+    
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>
